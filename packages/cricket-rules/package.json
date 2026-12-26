@@ -1,1 +1,1 @@
-{"name":"@krikbuzz/cricket-rules","version":"0.2.0","private":true,"type":"module","exports":"./src/index.ts"}
+{"name":"@krikbuzz/cricket-rules","version":"0.2.0","private":true,"type":"module","exports":"./src/index.ts","scripts":{"typecheck":"tsc --noEmit -p tsconfig.json","test":"tsx --test test/*.test.ts"},"dependencies":{"@krikbuzz/shared-types":"0.2.0"},"devDependencies":{"tsx":"^4.19.3","typescript":"^5.8.2"}}

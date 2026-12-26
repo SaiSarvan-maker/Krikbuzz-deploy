@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { applyDelivery, createInnings, overNotation, type Batter } from '../src/index.js';
+const blank = (id: string): Batter => ({ id, name: id, runs: 0, balls: 0, fours: 0, sixes: 0, dismissed: false, out: false });
+const fresh = () => createInnings([blank('a'), blank('b')], { id: 'x', name: 'X', runsConceded: 0, legalBalls: 0, wickets: 0 });
+const ball = (runs = 0, extras = { wides: 0, noBalls: 0, byes: 0, legByes: 0 }, wicket?: { batterId: string; kind: 'bowled'|'caught'|'lbw'|'run-out'|'stumped'|'hit-wicket' }) => ({ batterRuns: runs, extras, wicket });
+test('dot ball updates legal delivery only', () => { const s=applyDelivery(fresh(),ball()); assert.equal(s.total,0); assert.equal(s.legalBalls,1); });
+for (const n of [1,2,3,4,6]) test(`${n} batter runs credited correctly`,()=>{const s=applyDelivery(fresh(),ball(n));assert.equal(s.total,n);assert.equal(s.batters.a.runs,n);assert.equal(s.events[0].seq,1);});
+test('wide plus completed run scores two, remains illegal, rotates strike',()=>{const s=applyDelivery(fresh(),ball(0,{wides:2,noBalls:0,byes:0,legByes:0}));assert.equal(s.total,2);assert.equal(s.legalBalls,0);assert.equal(s.strikerId,'b');});
+test('no-ball and batter runs are separated',()=>{const s=applyDelivery(fresh(),ball(4,{wides:0,noBalls:1,byes:0,legByes:0}));assert.equal(s.total,5);assert.equal(s.batters.a.runs,4);assert.equal(s.legalBalls,0);});
+test('bye and leg-bye are legal and not batter runs',()=>{for(const key of ['byes','legByes'] as const){const e={wides:0,noBalls:0,byes:0,legByes:0};e[key]=1;const s=applyDelivery(fresh(),ball(0,e));assert.equal(s.total,1);assert.equal(s.batters.a.runs,0);assert.equal(s.legalBalls,1);}});
+test('legal wicket updates dismissal and bowler',()=>{const s=applyDelivery(fresh(),ball(0,undefined,{batterId:'a',kind:'bowled'}));assert.equal(s.wickets,1);assert.equal(s.batters.a.out,true);assert.equal(s.bowler.wickets,1);});
+test('rejects dismissal of non-striker except run out',()=>{assert.throws(()=>applyDelivery(fresh(),ball(0,undefined,{batterId:'b',kind:'bowled'})));});
+test('six legal balls complete an over and swap strike',()=>{let s=fresh();for(let i=0;i<6;i++)s=applyDelivery(s,ball());assert.deepEqual(overNotation(s.legalBalls),{completedOvers:1,remainingLegalBalls:0});assert.equal(s.strikerId,'b');});
+test('illegal delivery does not advance over and each event increments seq',()=>{let s=fresh();s=applyDelivery(s,ball(0,{wides:1,noBalls:0,byes:0,legByes:0}));s=applyDelivery(s,ball());assert.deepEqual(s.events.map(x=>x.seq),[1,2]);assert.equal(s.legalBalls,1);});
+test('odd completed runs rotate strike',()=>{assert.equal(applyDelivery(fresh(),ball(1)).strikerId,'b');});
+test('rejects incompatible extras and invalid values',()=>{assert.throws(()=>applyDelivery(fresh(),ball(1,{wides:1,noBalls:0,byes:0,legByes:0})));assert.throws(()=>applyDelivery(fresh(),ball(-1)));});

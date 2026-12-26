@@ -1,1 +1,16 @@
 export type HealthResponse = { status: 'ok' };
+export type MatchStatus = 'scheduled' | 'live' | 'completed' | 'abandoned';
+export type InningsStatus = 'not-started' | 'in-progress' | 'complete';
+export type Team = { id: string; name: string; shortName: string };
+export type Player = { id: string; teamId: string; name: string; role: 'batter' | 'bowler' | 'all-rounder' | 'wicket-keeper' };
+export type Match = { id: string; name: string; status: MatchStatus; homeTeam: Team; awayTeam: Team; oversPerInnings: number; createdAt: string };
+export type BatterStats = { runs: number; balls: number; fours: number; sixes: number; dismissed: boolean };
+export type BowlerStats = { runsConceded: number; legalBalls: number; wickets: number };
+export type Extras = { wides: number; noBalls: number; byes: number; legByes: number };
+export type DismissalType = 'bowled' | 'caught' | 'lbw' | 'run-out' | 'stumped' | 'hit-wicket';
+export type Wicket = { batterId: string; kind: DismissalType };
+export type DeliveryOutcome = 'legal' | 'wide' | 'no-ball';
+export type Delivery = { batterRuns: number; extras: Extras; wicket?: Wicket };
+export type BallEvent = Delivery & { seq: number; outcome: DeliveryOutcome; legal: boolean; totalRuns: number; over: number; ballInOver: number };
+export type Innings = { status: InningsStatus; battingTeamId: string; bowlingTeamId: string; total: number; wickets: number; legalBalls: number; strikerId: string | null; nonStrikerId: string | null; batters: Record<string, BatterStats>; bowlers: Record<string, BowlerStats> };
+export type Scorecard = { matchId: string; innings: Innings[]; updatedAt: string };

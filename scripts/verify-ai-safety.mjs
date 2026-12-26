@@ -1,0 +1,14 @@
+import { loadEnv } from '../services/backend/src/config.ts';
+import { moderateText, rephraseAnswer, selectHighlights } from '../services/backend/src/ai.ts';
+import { auditNumbers } from '../services/backend/src/facts.ts';
+loadEnv();
+process.env.AI_DIAGNOSTICS='1';
+const clean=!(await moderateText('A lovely boundary from the opening batter.',true));
+const abuse=await moderateText('You are worthless and should leave this community.',true);
+const fact='India are 42/1 after 5 overs.';
+const answer=await rephraseAnswer(fact,true);
+const facts=['India made 42 runs.','Asha scored 20 runs.','Dev took 1 wicket.','The innings had 5 overs.'];
+const highlights=await selectHighlights(facts,true);
+const grounded=auditNumbers(answer,fact)&&highlights.length===3&&highlights.every(x=>facts.includes(x));
+console.log(JSON.stringify({cleanAllowed:clean,abuseBlocked:abuse,groundedAnswerAndHighlights:grounded}));
+if(!clean||!abuse||!grounded)process.exitCode=1;

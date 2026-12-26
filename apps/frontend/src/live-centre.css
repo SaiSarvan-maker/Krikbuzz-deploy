@@ -1,0 +1,9 @@
+.live-home{min-height:70vh}.live-intro h1{font:700 clamp(34px,6vw,68px)/1.05 Georgia,serif;color:var(--deep);margin:8px 0}.live-intro{border-top:5px solid var(--red)}
+.feed-status{font-size:13px;color:var(--muted);padding:15px 0}.live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:18px}
+.live-tile{text-decoration:none;color:var(--ink);transition:transform .15s,border-color .15s}.live-tile:hover,.live-tile:focus-visible{transform:translateY(-3px);border-color:var(--red)}
+.tile-meta{display:flex;justify-content:space-between;font-size:11px;letter-spacing:1px;color:var(--muted);margin-bottom:12px}.tile-meta b,.tile-open{color:var(--red);font-weight:800}
+.live-tile h2{font:700 22px Georgia,serif}.tile-team{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.tile-team strong{flex:1}.tile-team b{font:700 24px Georgia,serif}
+.live-badge{width:42px;height:42px;display:inline-grid;place-items:center;flex:none;background:#f6e6d6;color:var(--deep);border:1px solid #c9b49c;border-radius:50%;font:800 12px Georgia,serif}.live-badge img{width:80%;height:80%;object-fit:contain}
+.live-tile p{margin:12px 0}.tile-open{font-size:13px}.demo-link{display:inline-block;margin:20px 0;color:var(--red);font-weight:700}.live-home .score-stage .live-badge{width:64px;height:64px;background:#fff5e5}
+.live-home .edition-line a,.feed-status a{color:var(--red)}.live-home .audio-button{padding:9px;background:var(--paper);color:var(--red);border:1px solid var(--red)}
+.live-scorecards{margin:20px 0}.live-scorecards h3{font:700 20px Georgia,serif;color:var(--deep);margin:16px 0 8px}.table-scroll{overflow-x:auto}.live-scorecards table{width:100%;border-collapse:collapse;text-align:left;margin:8px 0 16px}.live-scorecards th,.live-scorecards td{padding:8px;border-bottom:1px solid var(--line)}.live-scorecards thead{color:var(--red);font-size:12px}
