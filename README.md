@@ -16,6 +16,10 @@ Open http://localhost:5173. The backend listens on http://localhost:3001. Vite p
 
 The backend reads the root `.env` if present. Copy `.env.example` to `.env` for a new checkout. For an existing checkout, add `DATABASE_URL=postgresql://krikbuzz:krikbuzz_dev@127.0.0.1:5432/krikbuzz` to use the local Compose database. Keep your existing keys and never commit secrets. Without `DATABASE_URL`, the backend uses local SQLite. Adjust the URL if the Compose port or credentials differ.
 
+### Local test accounts
+
+For a fresh local run using the committed `.env.example`, the development admin is `admin@krikbuzz.live` / `pitch-admin-9`. These are public demo credentials for local development only; change or remove them before exposing an instance. Fans do not have a shared password: use **Sign up** in the app to create a fan account. The deployed service does not seed this admin unless `ADMIN_EMAIL` and `ADMIN_PASSWORD` are configured there.
+
 The demo runs without a model key. To enable a provider, set one of `GEMINI_API_KEY`, `GROQ_API_KEY` or `OPENROUTER_API_KEY` and restart the backend. Provider selection follows that order. Set the matching model variable if your account requires a different model.
 
 Set `SPORTRADAR_API_KEY` in the root `.env` to use Sportradar Cricket v2. The existing `SPORT_TRADER_CRICKETER_API` name is also supported. Set `SPORTRADAR_ACCESS_LEVEL=t` for trial or `p` for production access, then restart the backend. See [Sportradar setup](docs/sportradar.md) for coverage, rights and latency limits.
@@ -36,10 +40,28 @@ npm run build
 
 With network access, `node --import tsx scripts/check-cricbuzz.mjs --watch` checks source access, scorecards, ordered replay and observes two sockets for new deliveries. `node --import tsx scripts/check-live-browser.mjs` checks the live home and match view in headless Edge.
 
+## Feature status
+
+| Feature | Status |
+| --- | --- |
+| Demo match, scorecard and sequenced ball feed | Implemented; demo simulator runs when `SIMULATOR=1` |
+| Match HTTP API and native WebSocket replay | Implemented; source coverage and delivery depend on the configured cricket feed |
+| Signup/login and fan/admin roles | Implemented; admin seeding is environment controlled |
+| Predictions, leaderboard, chat and Ask the match | Implemented for stored matches; availability depends on database and feed state |
+| AI commentary, grounded answers, highlight selection and moderation | Optional provider integration with deterministic fallback / refusal behavior; requires a working provider key for model-backed output |
+| PostgreSQL and optional Redis fan-out | Implemented; Redis is for cross-instance delivery, not required for a single instance |
+| Offline shell and wicket push | Implemented with browser support and push configuration requirements |
+| Live real-world fixtures and 50-client / 100,000-client guarantees | Not guaranteed by this repository; requires licensed feed coverage and deployment load testing at the target scale |
+
+## AI usage log
+
+AI calls are made server-side only. Provider selection is Gemini, then Groq, then OpenRouter, using the environment variables documented in `.env.example`; provider keys are never sent to the browser. Commentary receives a single delivery payload and falls back to scorebook-generated text if the provider fails or the response fails the numeric audit. Ask the match first derives an answer or refusal from stored scorecard facts; the model may only rephrase an answer and numeric checks reject changed or added numbers. Highlight selection can choose among precomputed facts. Chat moderation uses a local blocked-term check and, when a provider is configured, a model verdict; provider failure blocks the message. Model calls have a six-second timeout. These are application safeguards, not a guarantee that every natural-language claim is semantically correct. The app does not persist a per-request AI prompt/completion audit log; `AI_DIAGNOSTICS=1` emits limited provider failure diagnostics without logging prompts or keys.
+
 For a production-style local run, build the frontend and start the backend with `npm run start --workspace @krikbuzz/backend`. The backend serves the built frontend. Set a strong unique `JWT_SECRET`, remove development admin defaults and restrict access before exposing any instance publicly.
 
 ## Project guide
 
+- [Architecture overview](ARCHITECTURE.md)
 - [Architecture and data flow](docs/architecture.md)
 - [Walkthrough preparation](docs/walkthrough.md)
 - [Image and audio credits](docs/media-credits.md)
