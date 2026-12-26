@@ -181,8 +181,9 @@ export class SportradarFeed extends CricbuzzFeed {
       batsmanNonStriker:non?{name:non.name,runs:non.runs,balls:non.balls}:undefined,
       bowlerStriker:bowler?{name:bowler.name,overs:bowler.overs,runs:bowler.runs,wickets:bowler.wickets}:undefined
     }:null;
+    const isFinished=event.replay===true||status?.status==='closed';
     const match:LiveMatch={id,info:{matchId:numericId(event.id),matchDesc:'Cricket',seriesName:event.tournament?.name??'Cricket',
-      matchFormat:'Cricket',state:'In Progress',status:status?.match_result_text??status?.status??'Live',
+      matchFormat:'Cricket',state:isFinished?'Complete':'In Progress',status:status?.match_result_text??status?.status??'Live',
       team1:team(home),team2:team(away),venueInfo:{ground:event.sport_event_conditions?.venue?.name,
         city:event.sport_event_conditions?.venue?.city_name}},scores:status?.period_scores??[],mini,
       fetchedAt:new Date().toISOString(),lastBallAt:null,sourceName:event.replay?'Sportradar historical replay':'Sportradar',
@@ -224,8 +225,8 @@ export class SportradarFeed extends CricbuzzFeed {
         await this.db.prepare('INSERT INTO source_balls (match_id,seq,source_key,body) VALUES '+batch.map(()=>'(?,?,?,?)').join(','))
           .run(...batch.flat());
       }
-      await this.db.prepare('INSERT INTO source_matches (id,body,active) VALUES (?,?,1) ON CONFLICT(id) DO UPDATE SET body=excluded.body,active=1')
-        .run(id,JSON.stringify(match));
+      await this.db.prepare('INSERT INTO source_matches (id,body,active) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body,active=excluded.active')
+        .run(id,JSON.stringify(match),isFinished?0:1);
       if(cards.length)await this.db.prepare('INSERT INTO source_scorecards (id,body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body')
         .run(id,JSON.stringify(cards));
       return old;

@@ -56,3 +56,60 @@ test('Sportradar ingestion deduplicates provider IDs and appends ordered deliver
     assert.equal((await feed.scorecard('sr-123'))[0].batters[0].runs,5);
   } finally { await ctx.stop(); }
 });
+
+test('Sportradar successful empty live schedule reports no live matches',async()=>{
+  const ctx=await buildApp({dbPath:':memory:',databaseUrl:'',liveFeed:false,simulate:false,ai:false,admin:null,redisUrl:null});
+  const calls:string[]=[];
+  const request=(async(input:RequestInfo|URL)=>{
+    calls.push(String(input));
+    return new Response(JSON.stringify({sport_events:[]}),{status:200,headers:{'content-type':'application/json'}});
+  }) as typeof fetch;
+  const feed=new SportradarFeed(ctx.book.db,()=>{},'test','t',false,request);
+  try {
+    await feed.start();
+    for(let i=0;i<50;i++) {const state=await feed.list();if(state.checkedAt)break;await new Promise(r=>setTimeout(r,10));}
+    const result=await feed.list();
+    assert.equal(result.provider,'Sportradar');
+    assert.ok(result.checkedAt);
+    assert.equal(result.error,null);
+    assert.deepEqual(result.matches,[]);
+    assert.equal(calls.length,1);
+    assert.match(calls[0],/schedules\/live\/schedule\.json$/);
+  } finally {await feed.stop();await ctx.stop();}
+});
+
+test('Sportradar HTTP 429 is surfaced as a provider limit error, not an empty schedule',async()=>{
+  const ctx=await buildApp({dbPath:':memory:',databaseUrl:'',liveFeed:false,simulate:false,ai:false,admin:null,redisUrl:null});
+  const request=(async()=>new Response(JSON.stringify({message:'Too Many Requests'}),{status:429})) as typeof fetch;
+  const feed=new SportradarFeed(ctx.book.db,()=>{},'test','t',false,request);
+  try {
+    await feed.start();
+    let result=await feed.list();
+    for(let i=0;i<50&&result.error===null;i++){await new Promise(r=>setTimeout(r,10));result=await feed.list();}
+    assert.equal(result.error,'Sportradar HTTP 429');
+    assert.equal(result.checkedAt,null);
+    assert.deepEqual(result.matches,[]);
+  } finally {await feed.stop();await ctx.stop();}
+});
+
+test('recorded completed Sportradar timeline is replayable but never listed as live',async()=>{
+  const ctx=await buildApp({dbPath:':memory:',databaseUrl:'',liveFeed:false,simulate:false,ai:false,admin:null,redisUrl:null});
+  const feed=new SportradarFeed(ctx.book.db,()=>{},'test');
+  const timeline=[delivery(21,'0.1','2026-01-01T12:00:01Z',4),delivery(22,'0.2','2026-01-01T12:00:02Z',1),
+    delivery(23,'0.3','2026-01-01T12:00:03Z',0),delivery(24,'0.4','2026-01-01T12:00:04Z',2),
+    delivery(25,'0.5','2026-01-01T12:00:05Z',1),delivery(26,'0.6','2026-01-01T12:00:06Z',6)];
+  const body={sport_event:event,sport_event_status:{status:'closed',current_inning:1,display_score:'14/0',display_overs:1,
+    period_scores:[{number:1,home_score:14,home_wickets:0}]},
+    statistics:{innings:[{number:1,batting_team:'sr:competitor:1',bowling_team:'sr:competitor:2',teams:[]}]},timeline};
+  try {
+    await feed.store({...event,replay:true},body);
+    const id='sr-123';
+    const cards=await feed.scorecard(id);
+    const balls=await feed.balls(id,0);
+    assert.equal((await feed.list()).matches.some(m=>m.id===id),false);
+    assert.equal((await feed.get(id))?.info.state,'Complete');
+    assert.equal(cards[0].runs,14);
+    assert.deepEqual(balls.map(b=>b.seq),[1,2,3,4,5,6]);
+    assert.equal(balls.reduce((n,b)=>n+(b.totalRuns??0),0),14);
+  } finally {await ctx.stop();}
+});
